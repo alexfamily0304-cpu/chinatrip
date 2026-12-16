@@ -1,0 +1,6 @@
+# 개인 일정과 숙소 주소. 절대 올리지 않기
+my-trip.html
+
+.claude/settings.local.json
+.env*
+__pycache__/

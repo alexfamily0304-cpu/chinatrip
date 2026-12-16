@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>상하이 일정 도우미</title>
+<style>
+:root{--bg:#eef2f1;--card:#fff;--ink:#17272b;--sub:#536469;--line:#cbd6d5;--main:#0b5f66;--ok:#16643f;--okbg:#dcefe3;--warn:#7d4a00;--warnbg:#fbecd0;--q:#46555a;--qbg:#e6ebeb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:680px;margin:0 auto;padding:24px 16px 64px}h1{font-size:28px;line-height:1.25;margin:0 0 6px}h2{font-size:21px;margin:32px 0 4px}h3{font-size:18px;margin:0}p{margin:4px 0}
+.sub{color:var(--sub);font-size:14px}fieldset{border:0;padding:0;margin:20px 0 0}legend{font-weight:700;margin-bottom:8px;padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{position:relative}.chips input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.chips span{display:block;padding:10px 15px;border:1px solid var(--line);border-radius:8px;background:var(--card)}.chips input:checked+span{background:var(--main);border-color:var(--main);color:#fff;font-weight:700}
+.chips input:focus-visible+span,button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #e39a18;outline-offset:2px}
+button,.btn{font:inherit;border:1px solid var(--main);border-radius:8px;padding:9px 14px;background:var(--card);color:var(--main);cursor:pointer;text-decoration:none;display:inline-block}
+.go{background:var(--main);color:#fff;font-weight:700}.wide{width:100%;margin-top:24px;padding:14px}
+ol{list-style:none;margin:12px 0 0;padding:0}li{position:relative;padding:0 0 18px 30px}li:before{content:"";position:absolute;left:8px;top:8px;bottom:-8px;width:4px;background:var(--main)}li:last-child:before{bottom:20px}
+li:after{content:"";position:absolute;left:1px;top:6px;width:18px;height:18px;border-radius:50%;background:var(--card);border:4px solid var(--main)}
+.card{background:var(--card);border-radius:10px;padding:14px 16px}.time{font-size:14px;color:var(--main);font-weight:700;font-variant-numeric:tabular-nums}.zh{font-size:17px}
+.wc{margin:10px 0;padding:9px 12px;border-radius:8px;font-size:14px}.wc.ok{background:var(--okbg);color:var(--ok)}.wc.warn{background:var(--warnbg);color:var(--warn)}.wc.q{background:var(--qbg);color:var(--q)}.wc a{color:inherit}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}details{margin-top:10px;font-size:14px}summary{cursor:pointer;color:var(--main)}select{font:inherit;padding:7px;border:1px solid var(--line);border-radius:6px;background:#fff;max-width:100%}
+.note{background:var(--card);border-radius:10px;padding:14px 16px;margin-top:20px}
+dialog{border:0;border-radius:12px;padding:28px 22px;max-width:min(92vw,520px);text-align:center}dialog::backdrop{background:#0009}dialog .big{font-size:38px;line-height:1.3;font-weight:700;margin:10px 0}
+.buy{margin-top:10px}.buy label{display:block;font-size:17px;cursor:pointer}.buy input{width:20px;height:20px;vertical-align:-4px;accent-color:var(--main)}
+@media print{form,button,.btn,details{display:none!important}body{background:#fff}}
+</style></head><body><main>
+<h1>상하이, 누구랑 가세요?</h1><p class="sub">동행에 맞춰 일정을 짜고, 장소마다 화장실 정보와 고덕지도 버튼을 보여드려요.</p>
+<form id="f">
+<fieldset><legend>동행</legend><div class="chips" id="who"></div></fieldset>
+<fieldset><legend>여행 일수</legend><div class="chips" id="days"></div></fieldset>
+<fieldset><legend>원하는 조건 (여러 개 가능)</legend><div class="chips">
+<label><input type="checkbox" name="wc"><span>화장실 좋은 곳 먼저</span></label><label><input type="checkbox" name="slow"><span>느긋하게</span></label><label><input type="checkbox" name="rain"><span>비 오는 날</span></label><label><input type="checkbox" name="nod"><span>디즈니 빼기</span></label></div></fieldset>
+<button class="go wide">일정 짜기</button></form>
+<section id="out" aria-live="polite"></section></main>
+<dialog id="dlg"><p>기사님께 보여주세요</p><p>请带我去这里，谢谢。</p><p class="big" id="dz"></p><p id="dk" class="sub"></p><button onclick="dlg.close()">닫기</button></dialog>
+<script>
+const WHO={kid:'아이와',friend:'친구들과',parent:'부모님과',couple:'연인과',solo:'혼자'};
+// 점수 순서: 아이,친구,부모님,연인,혼자 (1~5). in=실내, t=머무는 시간(분)
+const P=[
+['bund','A','와이탄','外滩','난징둥루역 2·10호선','강 건너 푸둥 야경을 보는 산책로',[3,5,5,5,5],0,90,'s'],
+['nanjing','A','난징둥루 보행거리','南京路步行街','난징둥루역 2·10호선','차 없는 번화가, 기념품 쇼핑',[3,5,4,3,4],0,60,'s'],
+['park','A','인민공원','人民公园','인민광장역 1·2·8호선','도심 속 공원에서 쉬어가기',[4,2,4,2,3],0,45,'s'],
+['yu','A','예원','豫园','예원역 10·14호선','전통 정원과 옛 상점가',[3,4,5,4,5],0,120,'s'],
+['nanxiang','A','난샹만터우뎬 예원점','南翔馒头店(豫园路店)','예원역 10·14호선','샤오룽바오로 유명한 가게',[4,4,5,4,4],1,60,'f'],
+['first','A','제일백화점 식당가','上海市第一百货商店','인민광장역 1·2·8호선','메뉴를 고르기 쉬운 백화점 식사',[5,3,4,2,3],1,70,'f'],
+['xtd','B','신톈디','新天地','이다후이즈·신톈디역 10·13호선','옛 골목을 꾸민 카페 거리',[3,5,4,5,4],0,90,'s'],
+['tzf','B','톈쯔팡','田子坊','다푸차오역 9호선','좁은 골목의 소품 가게',[2,5,3,4,4],0,80,'s'],
+['wukang','B','우캉루·우캉맨션','武康大楼','자오퉁대학역 10·11호선','가로수길 산책과 사진',[2,5,3,5,5],0,80,'s'],
+['iapm','B','iapm 몰 식당가','环贸iapm商场','산시난루역 1·10·12호선','쇼핑몰 안에서 식사',[5,4,4,4,4],1,75,'f'],
+['aqua','C','상하이 해양수족관','上海海洋水族馆','루자쭈이역 2·14호선','실내에서 보는 수족관',[5,3,3,4,3],1,120,'s'],
+['pearl','C','동방명주','东方明珠广播电视塔','루자쭈이역 2·14호선','상하이를 대표하는 전망탑',[4,4,4,3,3],1,100,'s'],
+['tower','C','상하이타워 전망대','上海中心大厦','루자쭈이역 2·14호선','높은 곳에서 보는 도시 전망',[3,5,4,5,5],1,90,'s'],
+['ifc','C','IFC몰 식당가','上海国金中心商场','루자쭈이역 2·14호선','쇼핑몰 안에서 식사',[5,4,5,4,4],1,75,'f'],
+['disney','D','상하이 디즈니랜드','上海迪士尼乐园','디즈니역 11호선','하루를 통째로 쓰는 테마파크',[5,5,1,5,3],0,600,'s'],
+['nat','E','상하이 자연박물관','上海自然博物馆','자연박물관역 13호선','공룡과 고래 골격 전시',[5,2,3,2,4],1,120,'s'],
+['jing','E','징안쓰','静安寺','징안쓰역 2·7·14호선','도심 한가운데의 황금빛 사찰',[2,3,5,3,4],0,60,'s'],
+['kerry','E','징안 케리센터 식당가','静安嘉里中心','징안쓰역 2·7·14호선','쇼핑몰 안에서 식사',[5,4,4,4,4],1,75,'f'],
+['zhu','F','주자자오 물의 마을','朱家角古镇','주자자오역 17호선','배와 다리가 있는 근교 수향마을',[3,4,5,4,4],0,240,'s'],
+['zhufood','F','주자자오 식당가','朱家角古镇 餐厅','주자자오역 17호선','마을 안에서 점심',[3,3,3,3,3],0,70,'f'],
+].map(a=>({id:a[0],z:a[1],ko:a[2],zh:a[3],st:a[4],d:a[5],s:a[6],ind:a[7],t:a[8],k:a[9]}));
+const Z={A:'인민광장·와이탄·예원',B:'신톈디·우캉루',C:'루자쭈이',D:'디즈니랜드',E:'징안',F:'주자자오'};
+const ORDER={kid:'DCEABF',friend:'ABDCFE',parent:'ACFEB',couple:'ABCDFE',solo:'ABCEFD'};
+const U='https://uflowtravel.com/상하이-지하철-푸세식-화장실-주의-양변기-백화점-리/',Y='https://uflowtravel.com/상하이-예원-호심정-찻집-화장실-위생-부모님과-함께/';
+const W={bund:['ok','와이탄 공중화장실 한 곳에 어른·어린이용 좌변기와 기저귀 교환대가 있다는 현지 기사가 있어요. 다른 칸까지 같지는 않을 수 있어요.','https://m.163.com/dy/article/KETTQTEC0514EGPO.html'],
+first:['ok','좌변기가 잘 갖춰졌다는 여행 블로그 글이 있어요.',U],ifc:['ok','좌변기가 잘 갖춰졌다는 여행 블로그 글이 있어요.',U],
+yu:['warn','이 일대 전통 명소는 쪼그려 변기가 많고 휴지가 없을 수 있다는 글이 있어요. 미리 다녀오세요.',Y],nanxiang:['warn','매장 정보는 없어요. 예원 일대는 쪼그려 변기가 많다는 글이 있어요.',Y],
+disney:['q','아기 돌봄 센터가 있다는 안내는 봤지만, 변기 종류와 청결은 확인하지 못했어요.']};
+const T='https://kr.trip.com/blog/top-10-shanghai/',N='https://m.view.nate.com/travel/view/379890/',M='https://kr.trip.com/moments/theme/destination-shanghai-2-souvenirs-1005652/';
+// 이름, 중국어(확실하지 않으면 빈칸), 설명, 매장 검색어, 출처, 주의, 먼저 보여줄 동행
+const S=[['팝마트 피규어','泡泡玛特','랜덤 박스 피규어. 인기 한정판은 빨리 품절된다고 해요.','泡泡玛特',T,'','friend couple solo kid'],
+['대백토 우유사탕','大白兔奶糖','상하이 대표 사탕. 선물 상자와 머그컵 같은 굿즈도 있어요.','大白兔',M,'','kid parent friend'],
+['디즈니 굿즈','迪士尼商店','인형과 머리띠. 디즈니에 안 가도 시내 매장이 있는지 검색해 보세요.','迪士尼旗舰店',N,'','kid couple'],
+['칭즈 핸드크림','','날짜별 탄생화 그림이 있는 핸드크림.','',N,'중국어 상품명은 아직 확인하지 못했어요.','couple friend parent'],
+['차 티백 세트','喜茶 奈雪的茶 茶包','중국 밀크티 브랜드의 티백. 가벼워서 선물하기 좋아요.','喜茶',N,'','parent solo couple'],
+['피츠 커피 드립백','皮爷咖啡 挂耳咖啡','가볍게 나눠 주기 좋은 커피.','皮爷咖啡',N,'','solo parent'],
+['마라 소스','麻辣火锅底料','집에서 훠궈나 마라탕을 해 먹을 때 써요.','盒马鲜生',N,'소고기 기름이나 고기가 든 제품은 한국 반입이 제한될 수 있어요. 성분을 보고 애매하면 공항에서 신고하세요.','friend solo']];
+let B={};try{B=JSON.parse(localStorage.getItem('buy')||'{}')}catch(e){}
+let R={};try{R=JSON.parse(localStorage.getItem('wc')||'{}')}catch(e){}
+const $=s=>document.querySelector(s),dlg=$('#dlg');
+$('#who').innerHTML=Object.entries(WHO).map(([k,v],i)=>`<label><input type="radio" name="who" value="${k}" ${i?'':'checked'}><span>${v}</span></label>`).join('');
+$('#days').innerHTML=[1,2,3,4,5].map(n=>`<label><input type="radio" name="days" value="${n}" ${n==3?'checked':''}><span>${n}일</span></label>`).join('');
+const amap=q=>'https://uri.amap.com/search?keyword='+encodeURIComponent(q)+'&city=310000&view=map&callnative=1';
+let plan=[],opt={};
+const score=p=>p.s[Object.keys(WHO).indexOf(opt.who)]+(opt.wc?({ok:2,warn:-2})[(W[p.id]||[])[0]]||0:0)+(opt.rain?(p.ind?3:-2):0);
+function make(){const f=new FormData($('#f'));opt={who:f.get('who'),n:+f.get('days'),wc:f.has('wc'),slow:f.has('slow'),rain:f.has('rain')};
+ let o=[...ORDER[opt.who]];if(f.has('nod')||opt.rain)o=o.filter(z=>z!='D');if(opt.rain)o=[...'CEBAF'].filter(z=>o.includes(z));
+ plan=o.slice(0,opt.n).map(z=>{const by=k=>P.filter(p=>p.z==z&&p.k==k).sort((a,b)=>score(b)-score(a));
+  const s=by('s').slice(0,opt.slow?2:3),food=by('f')[0];
+  if(z=='A'){const i=s.findIndex(p=>p.id=='bund');if(i>=0)s.push(s.splice(i,1)[0])}
+  const L=[...s];if(food)L.splice(1,0,food);return{z,L}});draw()}
+const hm=m=>String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+function wc(p){const r=R[p.id];if(r)return`<div class="wc ${r.seat=='쪼그려 변기만'||r.clean=='더러움'?'warn':'ok'}"><b>화장실 · 내가 확인함</b><br>${r.seat}, ${r.clean}, 휴지 ${r.paper}</div>`;
+ const w=W[p.id]||['q','아직 믿을 만한 정보가 없어요.'];return`<div class="wc ${w[0]}"><b>화장실 · ${({ok:'좌변기 정보 있음',warn:'주의',q:'확인 필요'})[w[0]]}</b><br>${w[1]}${w[2]?` <a href="${encodeURI(w[2])}" target="_blank" rel="noopener">출처</a>`:''}</div>`}
+const sel=(n,a)=>`<select name="${n}" aria-label="${n}">${a.map(x=>`<option>${x}</option>`).join('')}</select>`;
+function draw(){const lack=opt.n-plan.length;$('#out').innerHTML=`<h2>${WHO[opt.who]} 가는 ${plan.length}일 일정</h2>${lack>0?`<p class="sub">조건에 맞는 지역이 ${plan.length}곳뿐이라 ${lack}일은 비워뒀어요.</p>`:''}`+plan.map((d,i)=>{let t=570;return`<h2>${i+1}일차 · ${Z[d.z]}</h2><ol>`+d.L.map((p,j)=>{if(p.id=='bund'&&j==d.L.length-1)t=Math.max(t,1080);const a=hm(t);t+=p.t;const b=hm(t);t+=30;
+ const alt=P.some(q=>q.z==d.z&&q.k==p.k&&!d.L.includes(q));
+ return`<li><div class="card"><div class="time">${a}–${b}</div><h3>${p.ko}</h3><p class="zh" lang="zh-CN">${p.zh}</p><p>${p.d}</p><p class="sub">${p.st}</p>${wc(p)}<div class="row"><a class="btn go" target="_blank" rel="noopener" href="${amap(p.zh)}">고덕지도에서 열기</a><button data-a="copy" data-t="${p.zh}">중국어 복사</button><button data-a="taxi" data-p="${p.id}">택시 기사님께</button>${alt?`<button data-a="swap" data-i="${i}" data-j="${j}">다른 곳</button>`:''}</div>
+ <details><summary>화장실 직접 확인했어요</summary><div class="row" data-r="${p.id}">${sel('seat',['좌변기 있음','쪼그려 변기만'])}${sel('clean',['깨끗함','보통','더러움'])}${sel('paper',['있음','없음'])}<button data-a="save" data-p="${p.id}">저장</button></div></details></div></li>`}).join('')+'</ol>'}).join('')+
+ `<h2>유명한 쇼핑리스트</h2><p class="sub">살 것을 체크해 두세요. 여행 글에서 자주 소개된 품목이에요.</p>`+[...S].sort((a,b)=>b[6].includes(opt.who)-a[6].includes(opt.who)).map(x=>`<div class="card buy"><label><input type="checkbox" data-b="${x[0]}" ${B[x[0]]?'checked':''}> <b>${x[0]}</b></label>${x[1]?`<p class="zh" lang="zh-CN">${x[1]}</p>`:''}<p>${x[2]} <a class="sub" href="${x[4]}" target="_blank" rel="noopener">출처</a></p>${x[5]?`<div class="wc warn">${x[5]}</div>`:''}${x[1]?`<div class="row"><button data-a="copy" data-t="${x[1]}">중국어 복사</button><a class="btn" target="_blank" rel="noopener" href="${amap(x[3])}">파는 곳 찾기</a></div>`:''}</div>`).join('')+
+ `<div class="note"><h3>한국으로 가져오면 안 되는 것</h3><p>육포, 소시지, 햄 같은 고기 제품과 생과일은 사 오지 마세요. 신고하지 않으면 큰 과태료를 낼 수 있어요. <a href="https://news.nate.com/view/20260215n11270" target="_blank" rel="noopener">관련 기사</a></p></div>
+ <div class="note"><h3>숙소 위치</h3><p>${opt.who=='kid'&&plan.some(d=>d.z=='D')?'디즈니 가는 날 앞뒤로는 디즈니역 근처, 나머지는 인민광장 근처가 이동하기 편해요.':'처음이라면 인민광장·난징둥루역 근처가 지하철로 이동하기 편해요.'}</p><div class="row"><a class="btn" target="_blank" rel="noopener" href="${amap('人民广场 酒店')}">인민광장 근처 호텔 보기</a></div></div>
+ <div class="note"><h3>출발 전에 확인하세요</h3><p>운영 시간, 휴무일, 예약은 아직 넣지 않았어요. 휴지와 물티슈를 챙기세요. 시간은 대략적인 예시예요.</p></div>`}
+$('#f').onsubmit=e=>{e.preventDefault();make();$('#out').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+$('#out').onchange=e=>{const k=e.target.dataset.b;if(k){B[k]=e.target.checked;try{localStorage.setItem('buy',JSON.stringify(B))}catch(x){}}};
+$('#out').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=P.find(x=>x.id==b.dataset.p);
+ if(b.dataset.a=='copy'){const t=b.dataset.t,done=ok=>{b.textContent=ok?'복사했어요':'길게 눌러 복사하세요';setTimeout(()=>b.textContent='중국어 복사',1800)},old=()=>{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}a.remove();done(ok)};navigator.clipboard?navigator.clipboard.writeText(t).then(()=>done(true),old):old();return}
+ if(b.dataset.a=='taxi'){$('#dz').textContent=p.zh;$('#dk').textContent=p.ko;dlg.showModal()}
+ if(b.dataset.a=='swap'){const d=plan[b.dataset.i],j=+b.dataset.j,c=P.filter(q=>q.z==d.z&&q.k==d.L[j].k),k=c.indexOf(d.L[j]);for(let n=1;n<=c.length;n++){const q=c[(k+n)%c.length];if(!d.L.includes(q)){d.L[j]=q;break}}draw()}
+ if(b.dataset.a=='save'){const g=n=>b.parentNode.querySelector(`[name=${n}]`).value;R[p.id]={seat:g('seat'),clean:g('clean'),paper:g('paper')};try{localStorage.setItem('wc',JSON.stringify(R))}catch(x){}draw()}};
+</script></body></html>
