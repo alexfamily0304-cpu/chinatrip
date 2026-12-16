@@ -7,3 +7,4 @@ __pycache__/
 
 # 공유 일정의 열쇠. 절대 올리지 않기
 share-key.txt
+share-code.txt

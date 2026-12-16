@@ -28,8 +28,8 @@ python src/build.py
 python src/share.py
 ```
 
-개인 일정을 암호화해 `trip.enc`로 만듭니다. 열쇠가 든 공유 링크(`앱 주소#k=열쇠`)로 연 사람에게만 일정이 보입니다.
-`my-trip.html`과 `share-key.txt`는 올리지 않습니다.
+개인 일정을 암호화해 `trip.enc`로 만듭니다. 코드가 든 공유 링크(`앱 주소#8글자코드`)로 연 사람에게만 일정이 보입니다.
+`my-trip.html`, `share-code.txt`, `share-key.txt`는 올리지 않습니다.
 
 ## 알아둘 점
 

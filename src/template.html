@@ -205,9 +205,10 @@ function openWhen(){const t=trip();calInit(t.start,t.days.length,1);open(`<h2>${
 const dname=i=>{const s=trip().start;if(!s)return`${i+1}일차`;const[a,b,c]=s.split('-').map(Number),d=new Date(a,b-1,c+i);return`${d.getMonth()+1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})`};
 const SEA=`<svg viewBox="0 0 720 118" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle cx="430" cy="34" r="22" fill="#ffb27d"/><path d="M0 92Q90 34 190 70T380 60T560 76T720 50V118H0Z" fill="#2c5bcb"/><path d="M440 96V50h12V38h46v12h12v46h-16V68q-19-16-38 0v28Z" fill="#dfe8ff"/><path d="M433 50h84l-9-10h-66Z" fill="#fff"/><g class="ship"><path d="M200 84h170l-22 24H220Z" fill="#fff"/><path d="M230 66h104v18H230Z" fill="#dfe8ff"/><path d="M256 50h22v16h-22Z" fill="#e8572a"/><path d="M240 72h8v6h-8zm18 0h8v6h-8zm18 0h8v6h-8zm18 0h8v6h-8zm18 0h8v6h-8z" fill="#173fa8"/></g><path d="M0 100q30-12 60 0t60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0V118H0Z" fill="#0f2f86"/></svg>`;
 const NAV=[['trip','내 일정','M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],['find','둘러보기','M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11zM12 8v4M10 10h4'],['cap','사진으로 찾기','M4 8h4l2-3h4l2 3h4v11H4zM12 10a3 3 0 1 0 .01 0'],['buy','쇼핑','M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0']];
+const shareUrl=()=>{try{const S=JSON.parse(localStorage.getItem('cn-share')||'{}');return S.c?location.href.split(/[?#]/)[0].replace(/index\.html$/,'')+'#'+S.c:''}catch(e){return''}};
 function render(top){const t=trip();
  $('#nav').innerHTML=NAV.map(n=>`<button data-a="tab" data-v="${n[0]}" ${tab==n[0]?'aria-current="page"':''}><svg viewBox="0 0 24 24"><path d="${n[2]}"/></svg>${n[1]}</button>`).join('');
- $('#head').innerHTML=({trip:()=>`<h1>${E(t.city)}, ${WHO[t.who]||''} ${t.days.length}일</h1><p>${t.ex?'겨울 여행 예시예요. 내 일정으로 새로 만들어 보세요.':E(t.stay?'숙소: '+t.stay:'숙소는 새 일정을 만들 때 넣을 수 있어요.')}</p><div class="row"><button data-a="new">새 일정 만들기</button><button class="ghost" data-a="talk">중국어로 말하기</button></div>${SEA}`,
+ $('#head').innerHTML=({trip:()=>`<h1>${E(t.city)}, ${WHO[t.who]||''} ${t.days.length}일</h1><p>${t.ex?'겨울 여행 예시예요. 내 일정으로 새로 만들어 보세요.':E(t.stay?'숙소: '+t.stay:'숙소는 새 일정을 만들 때 넣을 수 있어요.')}</p><div class="row"><button data-a="new">새 일정 만들기</button><button class="ghost" data-a="talk">중국어로 말하기</button>${shareUrl()?'<button class="ghost" data-a="share">동료에게 공유</button>':''}</div>${SEA}`,
  find:()=>`<h1>어디 갈까요?</h1><p class="pb">도시를 고르거나 직접 적어보세요.</p>`,cap:()=>`<h1>사진으로 찾기</h1><p class="pb">${cm=='sign'?'간판만 찍으면 어떤 가게인지, 뭐가 맛있는지 알려드려요.':'쇼핑리스트 캡처를 올리면 중국어 이름, 파는 곳, 가격을 찾아드려요.'}</p>`,buy:()=>`<h1>쇼핑리스트</h1><p class="pb">살 것을 모으고 하나씩 체크하세요.</p>`})[tab]();
  $('#main').innerHTML=({trip:vTrip,find:vFind,cap:vCap,buy:vBuy})[tab]();if(top)scrollTo(0,0)}
 const noai=()=>aiState=='ok'?'':`<p class="sub">${aiState=='wait'?'AI를 연결하고 있어요.':window.claude?'AI를 쓰려면 claude.ai에 로그인해서 열어주세요.':'이 주소에서는 AI 기능을 쓸 수 없어요. 나머지는 모두 볼 수 있어요.'}</p>`;
@@ -602,6 +603,7 @@ const ACT={openlist:()=>{cm='list';tab='cap';render(1)},addc:v=>{const p=places(
  food:v=>pickFood(+v),choose:v=>{const x=RS[v];if(slot<0)return editStop(-1,{t:'12:00',ko:x.ko,zh:x.zh,d:x.d});const t=copy(trip()),s=t.days[day].stops[slot];undo=M.trip?copy(M.trip):null;t.days[day].stops[slot]={t:s.t,ko:x.ko,zh:x.zh,d:x.d};delete t.ex;put('trip',t);$('#form').close();render();toast(`${x.ko}으로 바꿨어요.`)},
  edit:v=>editStop(+v),rm:v=>{const t=copy(trip());undo=M.trip?copy(M.trip):null;t.days[day].stops.splice(+v,1);delete t.ex;put('trip',t);$('#form').close();render()},undo:()=>{const u=undo;undo=null;put('trip',u);city=tc();render()},
  fix:()=>{const v=$('#fix').value.trim();if(!v)return toast('바꾸고 싶은 점을 적어주세요.');job(async()=>{step('일정을 고치고 있어요. 1분쯤 걸려요.');const t=copy(trip()),n=day,r=await ask(RULE+`여행 일정을 요청대로 고쳐라. 요청과 관계없는 부분은 그대로 둔다. 모든 날짜를 다시 출력한다.\n도시: ${t.city}. 동행: ${AIW(t.who)}. 시작일: ${t.start||'미정'}. 숙소: ${t.stay||'미정'}. 꼭 지킬 것: ${t.memo||'없음'}\n요청: ${v}\n[지금 일정]\n${JSON.stringify({days:t.days})}\n[쓸 수 있는 장소]\n${lst(t.city,t.who)}\n형식: ${FORM}`,{fresh:1});setTrip({...t,days:clean(r)});day=n;render();return'일정을 고쳤어요.'})},
+ share:async()=>{const u=shareUrl(),d={title:'우리 여행 일정',text:'우리 여행 일정이에요. 호텔 주소가 있으니 동료끼리만 보세요.',url:u};if(navigator.share)try{await navigator.share(d);return}catch(e){if(e&&e.name=='AbortError')return}try{await navigator.clipboard.writeText(u);toast('공유 링크를 복사했어요. 대화방에 붙여넣으세요.')}catch(e){prompt('이 링크를 복사하세요.',u)}},
  wxai:()=>job(()=>{step('최신 예보를 찾고 있어요. 1분쯤 걸려요.');return wxFind()}),
  city:()=>{const v=$('#cityin').value.trim().slice(0,30);if(v){city=v;render()}},more:()=>job(async()=>{const c=city,k=kind;step(`${c} ${KIND[k]}를 찾고 있어요. 1~2분 걸려요.`);const n=await search(c,k,who());if(tab=='find')render();return`${n}곳을 찾았어요.`}),
  adds:v=>{const x=[...SH.goods,...SH.beauty].find(x=>x.zh==v),a=x.at&&x.at[city];editStop(-1,{t:'16:00',ko:x.ko,zh:a?a[1]:x.zh,d:'쇼핑: '+x.b.join(', ')})},jall:()=>{open(jallBox());$('#form').scrollTop=0},jfav:v=>{const f=favs();put('jp',f.includes(v)?f.filter(k=>k!=v):[...f,v]);const d=$('#form'),y=d.scrollTop;open(jallBox());d.scrollTop=y;d.querySelector(`.st[data-v="${v}"]`).focus({preventScroll:true});if(tab=='trip')render()},jump:v=>{$('#form').open&&$('#form').close();const[t,k]=v.split(':');if(t=='find'){kind=k;city=tc()}if(t=='buy'){sk=MPS[k]?'mart':k;if(MPS[k])mpk=k;city=tc()}if(t=='cap')cm=k;tab=t;render(1);const h=$(t=='find'?'main section h2':t=='buy'?'main section.mt h2':k=='wx'?'#wx':'#none');h&&h.scrollIntoView({block:'start'})},
@@ -617,15 +619,17 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id=='nn'&&cs){cs.n=
  if(t.dataset.done){put(t.dataset.done,{...M[t.dataset.done],done:t.checked});render()}if(t.dataset.pick){const k=t.dataset.pick;keep();if(M[k])put(k,{...M[k],pick:+t.value});else if(draft&&draft[k])draft[k].pick=+t.value;render()}});
 const idle=()=>{const a=document.activeElement;return!a||!/INPUT|TEXTAREA|SELECT/.test(a.tagName)};
 render();
-// 여행 동료용 공유 일정. 주소의 #k=열쇠 로 trip.enc 를 푼다. 열쇠는 서버로 가지 않는다
+// 여행 동료용 공유 일정. 주소의 #8글자 코드(또는 예전 #k=열쇠)로 trip.enc 를 푼다. 열쇠는 서버로 가지 않는다
 async function openShared(){let S={};try{S=JSON.parse(localStorage.getItem('cn-share')||'{}')}catch(e){}
- const h=(location.hash.match(/^#k=([\w-]{22})$/)||[])[1],k=h||S.k;if(!k||!window.crypto||!crypto.subtle)return;
+ const g=location.hash.match(/^#(?:k=([\w-]{22})|([a-z2-9]{8}))$/)||[],h=g[1]||g[2];let k=g[1]||(g[2]&&g[2]!=S.c?'':S.k);if(!k&&!g[2]||!window.crypto||!crypto.subtle)return;
  const b=x=>Uint8Array.from(atob(x.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
- try{const res=await fetch('trip.enc',{cache:'no-cache'});if(!res.ok)throw 0;const x=await res.json();if(S.k==k&&S.v==x.v&&M.trip)return;
-  const ck=await crypto.subtle.importKey('raw',b(k),'AES-CBC',false,['decrypt']),t=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-CBC',iv:b(x.iv)},ck,b(x.d)))),mine=M.trip&&JSON.stringify(M.trip)!=S.s&&JSON.stringify(M.trip)!=JSON.stringify(t);
+ try{const res=await fetch('trip.enc',{cache:'no-cache'});if(!res.ok)throw 0;const x=await res.json();
+  if(!k){const p=await crypto.subtle.importKey('raw',new TextEncoder().encode(g[2]),'PBKDF2',false,['deriveKey']),w=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b(x.w.salt),iterations:600000},p,{name:'AES-CBC',length:128},false,['decrypt']);k=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.decrypt({name:'AES-CBC',iv:b(x.w.iv)},w,b(x.w.d))))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'')}
+  if(S.k==k&&S.v==x.v&&M.trip)return;
+  const ck=await crypto.subtle.importKey('raw',b(k),'AES-CBC',false,['decrypt']),t=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-CBC',iv:b(x.iv)},ck,b(x.d)))),c=t._c,_=delete t._c,mine=M.trip&&JSON.stringify(M.trip)!=S.s&&JSON.stringify(M.trip)!=JSON.stringify(t);
   const ok=!mine||confirm('공유받은 여행 일정이 있어요. 지금 이 휴대폰에 있는 일정 대신 열까요?');
+  try{localStorage.setItem('cn-share',JSON.stringify({k,c,v:x.v,s:ok?JSON.stringify(t):S.s}))}catch(e){}
   if(ok){day=0;put('trip',t);city=tc();render()}
-  try{localStorage.setItem('cn-share',JSON.stringify({k,v:x.v,s:ok?JSON.stringify(t):S.s}))}catch(e){}
   if(ok)toast(S.k==k?'여행 일정이 새로 바뀌었어요.':'공유받은 여행 일정을 열었어요.')
  }catch(e){if(h&&!M.trip)toast('공유 일정을 열지 못했어요. 링크 전체를 눌렀는지, 인터넷이 되는지 확인하고 다시 열어주세요.',9000)}}
 openShared();addEventListener('hashchange',openShared);
