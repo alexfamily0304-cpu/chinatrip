@@ -2,6 +2,8 @@
 
 중국 자유여행 계획을 돕는 한 페이지 웹앱입니다. 서버 없이 `index.html`만 열면 됩니다.
 
+바로 열기: https://alexfamily0304-cpu.github.io/chinatrip/
+
 ## 파일
 
 | 파일 | 내용 |
