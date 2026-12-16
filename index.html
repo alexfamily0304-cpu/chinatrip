@@ -291,7 +291,7 @@ function render(top){const t=trip();
  $('#head').innerHTML=({trip:()=>`<h1>${E(t.city)}, ${WHO[t.who]||''} ${t.days.length}일</h1><p>${t.ex?'겨울 여행 예시예요. 내 일정으로 새로 만들어 보세요.':E(t.stay?'숙소: '+t.stay:'숙소는 새 일정을 만들 때 넣을 수 있어요.')}</p><div class="row"><button data-a="new">새 일정 만들기</button><button class="ghost" data-a="talk">중국어로 말하기</button></div>${SEA}`,
  find:()=>`<h1>어디 갈까요?</h1><p class="pb">도시를 고르거나 직접 적어보세요.</p>`,cap:()=>`<h1>사진으로 찾기</h1><p class="pb">${cm=='sign'?'간판만 찍으면 어떤 가게인지, 뭐가 맛있는지 알려드려요.':'쇼핑리스트 캡처를 올리면 중국어 이름, 파는 곳, 가격을 찾아드려요.'}</p>`,buy:()=>`<h1>쇼핑리스트</h1><p class="pb">살 것을 모으고 하나씩 체크하세요.</p>`})[tab]();
  $('#main').innerHTML=({trip:vTrip,find:vFind,cap:vCap,buy:vBuy})[tab]();if(top)scrollTo(0,0)}
-const noai=()=>aiState=='ok'?'':`<p class="sub">${aiState=='wait'?'AI를 연결하고 있어요.':'이 화면에서는 AI를 쓸 수 없어요. claude.ai에 로그인해서 열어주세요.'}</p>`;
+const noai=()=>aiState=='ok'?'':`<p class="sub">${aiState=='wait'?'AI를 연결하고 있어요.':window.claude?'AI를 쓰려면 claude.ai에 로그인해서 열어주세요.':'이 주소에서는 AI 기능을 쓸 수 없어요. 나머지는 모두 볼 수 있어요.'}</p>`;
 const JP=[['trip:wx','여행 날씨'],['find:f','맛집 순위'],['find:s','볼거리'],['find:n','제철 먹거리'],['find:y','야시장 유명한 집'],['find:b','밀크티와 요거트'],['find:r','찜질방과 마사지'],['find:g','오락실과 키즈카페'],['find:m','박물관과 과학관'],['find:w','화장실'],['buy:mart','마트 쇼핑템'],['buy:hema','하마선생'],['buy:hao','하오샹라이 간식'],['buy:drink','맥주와 음료수'],['buy:goods','소품샵'],['buy:beauty','뷰티샵'],['cap:sign','간판 찍어 찾기']];
 // 첫 화면에는 즐겨찾기만. 나머지는 전체 보기에서 종류별로
 const JG=[['먹거리',['find:f','find:n','find:y','find:b']],['놀거리와 휴식',['find:s','find:g','find:m','find:r']],['쇼핑',['buy:mart','buy:hema','buy:hao','buy:drink','buy:goods','buy:beauty']],['도움',['trip:wx','find:w','cap:sign']]],JD=['find:f','find:s','buy:mart','find:w','cap:sign'];
@@ -628,7 +628,7 @@ function vBuy(){used=new Set();const mine=items().filter(x=>x.type!='shop'),pr=m
 const ERR={not_granted:'AI 사용을 허용해야 쓸 수 있어요. 새로고침한 뒤 허용을 눌러주세요.',rate_limited:'지금은 사용량이 많아요. 잠시 뒤에 다시 눌러주세요.',image_rejected:'읽을 수 없는 사진이 있어요. 다른 캡처로 해보세요.',images_unavailable:'이 화면에서는 사진을 읽을 수 없어요. 이름을 적어주세요.',invalid_json:'결과를 정리하지 못했어요. 내용을 줄여서 다시 해보세요.',session_expired:'다시 로그인해 주세요.'};
 let bt;const toast=(m,ms=5000)=>{clearTimeout(bt);$('#busy').hidden=false;$('#busy button').hidden=true;$('#bt').textContent=m;bt=setTimeout(()=>$('#busy').hidden=true,ms)};
 const step=m=>{clearTimeout(bt);$('#busy').hidden=false;$('#busy button').hidden=false;$('#bt').textContent=m};
-async function job(fn){if(ctl)return toast('앞의 작업이 끝나면 다시 눌러주세요.');if(!sample)return toast(aiState=='wait'?'AI를 연결하고 있어요. 잠시 뒤에 눌러주세요.':'claude.ai에 로그인해서 열어야 AI를 쓸 수 있어요.');
+async function job(fn){if(ctl)return toast('앞의 작업이 끝나면 다시 눌러주세요.');if(!sample)return toast(aiState=='wait'?'AI를 연결하고 있어요. 잠시 뒤에 눌러주세요.':window.claude?'claude.ai에 로그인해서 열어야 AI를 쓸 수 있어요.':'이 주소에서는 AI 기능을 쓸 수 없어요.');
  ctl=new AbortController;try{const m=await fn();toast(m)}catch(e){if(e&&e.code=='cancelled')toast('멈췄어요.');else toast(e&&e.say||ERR[e&&e.code]||'문제가 생겼어요. 잠시 뒤에 다시 해보세요.',8000);if(!(e&&(e.code||e.say)))console.error(e)}ctl=null}
 const ask=(p,o={})=>sample.json(p,{signal:ctl.signal,...(o.images?{images:o.images}:{}),...(o.web&&lim.webSearch?{webSearch:true}:{}),...(o.fresh?{cache:false}:{})});
 const str=(x,n=300)=>typeof x=='string'||typeof x=='number'?String(x).slice(0,n):'',arr=x=>Array.isArray(x)?x:[],num=x=>typeof x=='number'&&isFinite(x)&&x>=0?Math.round(x*10)/10:null;
@@ -698,6 +698,18 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id=='nn'&&cs){cs.n=
  if(t.dataset.done){put(t.dataset.done,{...M[t.dataset.done],done:t.checked});render()}if(t.dataset.pick){const k=t.dataset.pick;keep();if(M[k])put(k,{...M[k],pick:+t.value});else if(draft&&draft[k])draft[k].pick=+t.value;render()}});
 const idle=()=>{const a=document.activeElement;return!a||!/INPUT|TEXTAREA|SELECT/.test(a.tagName)};
 render();
+// 여행 동료용 공유 일정. 주소의 #k=열쇠 로 trip.enc 를 푼다. 열쇠는 서버로 가지 않는다
+async function openShared(){let S={};try{S=JSON.parse(localStorage.getItem('cn-share')||'{}')}catch(e){}
+ const h=(location.hash.match(/^#k=([\w-]{22})$/)||[])[1],k=h||S.k;if(!k||!window.crypto||!crypto.subtle)return;
+ const b=x=>Uint8Array.from(atob(x.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+ try{const res=await fetch('trip.enc',{cache:'no-cache'});if(!res.ok)throw 0;const x=await res.json();if(S.k==k&&S.v==x.v&&M.trip)return;
+  const ck=await crypto.subtle.importKey('raw',b(k),'AES-CBC',false,['decrypt']),t=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-CBC',iv:b(x.iv)},ck,b(x.d)))),mine=M.trip&&JSON.stringify(M.trip)!=S.s&&JSON.stringify(M.trip)!=JSON.stringify(t);
+  const ok=!mine||confirm('공유받은 여행 일정이 있어요. 지금 이 휴대폰에 있는 일정 대신 열까요?');
+  if(ok){day=0;put('trip',t);city=tc();render()}
+  try{localStorage.setItem('cn-share',JSON.stringify({k,v:x.v,s:ok?JSON.stringify(t):S.s}))}catch(e){}
+  if(ok)toast(S.k==k?'여행 일정이 새로 바뀌었어요.':'공유받은 여행 일정을 열었어요.')
+ }catch(e){if(h&&!M.trip)toast('공유 일정을 열지 못했어요. 링크 전체를 눌렀는지, 인터넷이 되는지 확인하고 다시 열어주세요.',9000)}}
+openShared();addEventListener('hashchange',openShared);
 (async()=>{const C=window.claude;if(!C||!C.use){aiState='no';render();return}
  C.use('sample').then(async s=>{sample=s;if(s)lim=await s.limits().catch(()=>({}))||{};aiState=s?'ok':'no';if(idle()){keep();render()}}).catch(()=>{aiState='no'});
  try{const[db,user]=await Promise.all([C.use('db'),C.use('user')]),id=user&&await user.id();if(!db||!id)return;const c=db.collection('data/users/'+id),s=await c.get();if(s.metadata&&s.metadata.fromCache)return;
