@@ -38,4 +38,4 @@ python src/share.py
 - 일정, 쇼핑리스트, 준비물, 경비, 예약 정보는 보고 있는 브라우저에만 저장됩니다.
 - AI 기능(일정 만들기, 사진으로 찾기, 최신 예보 찾기)은 claude.ai 안에서 열었을 때만 동작합니다.
 - 사진은 위키미디어 공용과 Open Food Facts의 공개 사진입니다. 사진마다 라이선스가 다르며 앱의 '사진 출처'에 적혀 있습니다.
-- 지도 자료는 © OpenStreetMap 기여자, 날씨 기록은 Open-Meteo(CC BY 4.0), 환율은 [ExchangeRate-API](https://www.exchangerate-api.com)입니다.
+- 지도 자료는 © OpenStreetMap 기여자, 날씨 기록과 예보는 Open-Meteo(CC BY 4.0, 예보는 앱이 도시 좌표로 직접 받음), 환율은 [ExchangeRate-API](https://www.exchangerate-api.com)입니다.
