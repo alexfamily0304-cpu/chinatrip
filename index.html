@@ -975,7 +975,7 @@ const DT=x=>/^\d{4}-\d\d-\d\d$/.test(x)?x:'',okTool=(k,v)=>{if(k=='c')return{d:O
  v=fixE(v);return{p:v.p.map(okP).filter(Boolean),r:amt(v.r),l:v.l.map(okL).filter(Boolean)}};
 // 동료와 맞추기. 공유받은 여행(sh)의 준비물과 경비만 Supabase 에 올린다. 공유 열쇠로 암호화해서 저장소에서는 읽을 수 없다
 // 항목마다 [고친 때]를 붙여 나중 것이 남는다. 인터넷이 안 되면 q 에 모아 두었다가 올린다
-const SYNC={u:'',k:''};
+const SYNC={u:'https://bhddrbylplctgaocefzk.supabase.co',k:'sb_publishable_CTd3gJ4zyb2AZBK8mMebZQ_fSnhcv-P'};
 let sy=(()=>{try{return JSON.parse(localStorage.getItem('cn-sync'))}catch(e){}})()||{room:'',n:0,q:{},t:0},syP=null,syMore=0,syS='',syD=false;
 const sySave=()=>{try{localStorage.setItem('cn-sync',JSON.stringify(sy))}catch(e){}},syOn=()=>!!(SYNC.u&&M.trip&&M.trip.id=='sh'&&shared().k);
 const flat=()=>{const c=M['c-sh']||{d:{},x:[]},e=M['e-sh']||{p:[],l:[]},o={};if(me.n)o['n:'+me.i]=me.n;for(const i in c.d)o[`d:${me.i}:${i}`]=1;c.x.forEach(x=>o['x:'+x.i]=x.n);e.p.forEach(x=>o['p:'+x.i]=x.n);e.l.forEach(x=>o['l:'+x.i]=x);if(e.r)o.r=e.r;return o};
