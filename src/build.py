@@ -15,6 +15,7 @@ parts = {
     'PIC': read('pic.json'),   # 사진 출처
     'PM': read('pm.json'),     # 이름과 사진 짝
     'GEO': read('geo.json'),   # 동선 지도
+    'NAMES': read('names.json'), # 이름 사전. src/names.py 로 만든다
 }
 html = read('template.html')
 for key, value in parts.items():

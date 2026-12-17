@@ -40,3 +40,7 @@ python src/share.py
 - AI 기능(일정 만들기, 사진으로 찾기, 최신 예보 찾기)은 claude.ai 안에서 열었을 때만 동작합니다.
 - 사진은 위키미디어 공용, 플리커, Open Food Facts의 공개 사진입니다. 사진마다 라이선스가 다르며 앱의 '사진 출처'에 적혀 있습니다.
 - 지도 자료는 © OpenStreetMap 기여자, 날씨 기록과 예보는 Open-Meteo(CC BY 4.0, 예보는 앱이 도시 좌표로 직접 받음), 환율은 [ExchangeRate-API](https://www.exchangerate-api.com)입니다.
+
+## 이름 사전
+
+한국어나 영어로 조금 틀리게 적어도 중국어 이름을 찾아주는 사전은 `src/names.txt`에 있습니다. 고친 뒤에는 `pip install pypinyin`을 한 번 하고 `python src/names.py`, `python src/build.py` 순서로 실행합니다.
