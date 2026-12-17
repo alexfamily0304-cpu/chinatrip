@@ -14,6 +14,7 @@
 | `src/*-planner.html` | 웨이하이, 상하이 볼거리 자료 |
 | `src/pic.json`, `src/pm.json` | 사진 출처, 이름과 사진 짝 |
 | `src/geo.json` | 동선 지도 자료 |
+| `src/sync.sql`, `src/sync.py` | 동료끼리 준비물과 경비를 맞추는 저장소(Supabase) 만들기 |
 | `src/build.py` | 위 자료를 합쳐 `index.html`을 만듭니다 |
 | `manifest.webmanifest`, `sw.js`, `icon-*.png` | 휴대폰 홈 화면에 설치하고 인터넷 없이 여는 데 쓰는 파일. 아이콘은 `src/icons.py`로 그립니다 |
 
