@@ -603,7 +603,7 @@ const known2=c=>{const o={};pickAll(c).forEach(p=>{if(!M['s-'+key(p.zh)]||places
 const pipe=async(b,S,max)=>{const r=new Blob([b]).stream().pipeThrough(S).getReader(),o=[];let n=0;for(;;){const{done,value}=await r.read();if(done)break;n+=value.length;if(n>max){r.cancel();throw 0}o.push(value)}return new Uint8Array(await new Blob(o).arrayBuffer())};
 async function packTrip(t){const K=known2(t.city),o={c:t.city,w:t.who,s:t.start||'',d:t.days.map(d=>[d.title,d.note||'',d.stops.map(s=>{const p=K[s.zh];return p&&p.ko==s.ko&&p.d==s.d?[s.t,s.zh]:[s.t,s.zh,s.ko,s.d]})])},b=utf(JSON.stringify(o));let z=null;try{z=await pipe(b,new CompressionStream('deflate-raw'),1e6)}catch(e){}const u=z||b;let s='';u.forEach(x=>s+=String.fromCharCode(x));return(z?'1':'0')+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 async function openTripL(h){let t=null,old=0;try{let b=ub(h.slice(1));if(h[0]=='1'){if(!window.DecompressionStream)old=1;b=await pipe(b,new DecompressionStream('deflate-raw'),3e5)}const o=JSON.parse(new TextDecoder().decode(b)),c=str(o.c,30),K=DATA[c]?known2(c):{};t=okTrip({city:c,who:o.w,start:o.s,nm:'받은 일정',days:arr(o.d).map(d=>({title:arr(d)[0],note:arr(d)[1],stops:arr(arr(d)[2]).map(s=>{s=arr(s);const p=K[s[1]];return{t:s[0],zh:s[1],ko:s[2]||(p?p.ko:s[1]),d:s.length>3?s[3]:p?p.d:''}})}))})}catch(e){}
- history.replaceState(null,'',location.pathname+location.search);if(!t)return toast(old?'이 휴대폰의 브라우저가 오래돼서 열 수 없어요. 브라우저를 업데이트한 뒤 다시 눌러주세요.':'받은 일정을 열지 못했어요. 링크가 중간에 잘리지 않았는지 확인하고 다시 눌러주세요.',9000);
+ history.replaceState(history.state,'',location.pathname+location.search);if(!t)return toast(old?'이 휴대폰의 브라우저가 오래돼서 열 수 없어요. 브라우저를 업데이트한 뒤 다시 눌러주세요.':'받은 일정을 열지 못했어요. 링크가 중간에 잘리지 않았는지 확인하고 다시 눌러주세요.',9000);
  rcv=t;open(`<h2>받은 여행 일정</h2><p><b>${E(t.city)} ${t.days.length}일</b>${t.start?`<br>${kday(t.start)} ~ ${kday(plus(t.start,t.days.length-1))}`:''}</p><ul class="say">${t.days.map((d,i)=>`<li><b>${t.start?kday(plus(t.start,i)):i+1+'일차'}</b> ${E(d.title)}<br><span class="sub">${d.stops.map(s=>E(s.ko)).join(', ')||'비어 있음'}</span></li>`).join('')}</ul><button class="go wide" data-a="rcvok" style="margin-top:14px">내 여행에 넣기</button><p class="sub" style="margin-top:6px">원래 있던 내 여행은 그대로 남아요.</p><div class="row"><button class="txt" data-a="close">닫기</button></div>`);$('#form').scrollTop=0}
 let rcv=null;const tripHash=()=>{const h=location.hash.match(/^#t=([01][\w-]+)$/);if(h)openTripL(h[1]);return!!h};
 function vTrip(){used=new Set(HERO[trip().city]?[HERO[trip().city]]:[]);const t=trip();fcLoad(t.city);day=Math.max(0,Math.min(day,t.days.length-1));const d=t.days[day];
@@ -1311,11 +1311,22 @@ async function openShared(){const S=shared(),at=()=>M.trip&&M.trip.id=='sh'?'tri
   if(first&&nw.s==0){tab='trip';render(1)}else if(idle())render();
   toast(first?'공유받은 여행 일정을 열었어요.':'공유받은 여행 일정이 새로 바뀌었어요.')
  }catch(e){if(h&&!at())toast('공유 일정을 열지 못했어요. 링크 전체를 눌렀는지, 인터넷이 되는지 확인하고 다시 열어주세요.',9000)}}
+// 휴대폰 뒤로가기를 누르면 사이트를 떠나지 않고 앱 안의 앞 화면으로 돌아간다
+let navR=0;const navS=()=>({tab,kind,city,cm,sk,mpk,s:nw.s}),navH=(f,st)=>{try{history[f](st,'')}catch(e){}};
+function navSync(){if(navR)return;const n=navS(),h=history.state||{},o=h.n;if(!o||o.tab==n.tab&&o.s==n.s)navH('replaceState',{...h,n});else navH('pushState',{n})}
+{const r=render;render=top=>{const x=r(top);navSync();return x}}
+const navGo=f=>{navR=1;try{f();render(1)}finally{navR=0}};
+navH('replaceState',{n:navS(),g:1});navH('pushState',{n:navS()});
+addEventListener('popstate',e=>{const st=e.state;if(!st||!st.n)return;const back=()=>navH('pushState',{n:navS()}),dl=[...document.querySelectorAll('dialog[open]')];
+ if(dl.length){dl.forEach(d=>d.close());return back()}
+ if(edm&&tab=='trip'){edm=0;redo();return back()}
+ keep();if(st.g){if(tab=='home'&&!nw.s)return history.back();navGo(()=>{nw.s=0;tab='home'});return back()}
+ const n=st.n;navGo(()=>{({tab,kind,city,cm,sk,mpk}=n);nw.s=n.s})});
 (tripHash()?Promise.resolve():openShared()).then(()=>{tripInit();if(tab=='trip'&&trAsk()&&idle())redo();sync()});addEventListener('hashchange',()=>{if(!tripHash())openShared().then(()=>{tripInit();sync()})});
 // 홈 화면에 설치하고, 인터넷이 끊겨도 마지막에 본 내용을 연다
 if(PUB&&/^https?:$/.test(location.protocol)){if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
  // 아이폰 홈 화면 앱은 저장 공간이 따로라 주소에 공유 코드가 남아 있어야 한다
- if(/iPhone|iPad|iPod/.test(navigator.userAgent)){const u=shareUrl();if(u&&!location.hash)history.replaceState(null,'',u)}else document.head.insertAdjacentHTML('beforeend','<link rel="manifest" href="manifest.webmanifest">')}
+ if(/iPhone|iPad|iPod/.test(navigator.userAgent)){const u=shareUrl();if(u&&!location.hash)history.replaceState(history.state,'',u)}else document.head.insertAdjacentHTML('beforeend','<link rel="manifest" href="manifest.webmanifest">')}
 (async()=>{const C=window.claude;if(!C||!C.use){aiState='no';render();return}
  C.use('sample').then(async s=>{sample=s;if(s)lim=await s.limits().catch(()=>({}))||{};aiState=s?'ok':'no';if(idle()){keep();render()}}).catch(()=>{aiState='no'});
  try{const[db,user]=await Promise.all([C.use('db'),C.use('user')]),id=user&&await user.id();if(!db||!id)return;const c=db.collection('data/users/'+id),s=await c.get();if(s.metadata&&s.metadata.fromCache)return;
